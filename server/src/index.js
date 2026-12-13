@@ -16,6 +16,7 @@ import favoritesRoutes from './routes/favorites.js';
 import dashboardRoutes from './routes/dashboard.js';
 
 const app = express();
+let dbConnectionPromise;
 
 app.set('trust proxy', 1);
 app.use(helmet());
@@ -28,6 +29,15 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use('/api', generalLimiter);
+
+if (process.env.VERCEL) {
+  app.use((_req, _res, next) => {
+    if (!dbConnectionPromise) {
+      dbConnectionPromise = connectDb();
+    }
+    dbConnectionPromise.then(() => next()).catch(next);
+  });
+}
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -60,4 +70,8 @@ async function start() {
   });
 }
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;
