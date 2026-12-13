@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "react-three-fiber": "^6.0.13"
+  }
+}
