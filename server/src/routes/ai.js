@@ -21,10 +21,10 @@ const chatSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string().max(2000),
+        content: z.string().max(8000),
       })
     )
-    .max(10)
+    .max(12)
     .optional(),
 });
 

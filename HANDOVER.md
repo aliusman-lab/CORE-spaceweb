@@ -82,6 +82,15 @@ Open `http://localhost:5173`.
 
 ## 6. Deploy for Free
 
+### Full-stack on Vercel (same-origin)
+The repository root contains `vercel.json` and `api/index.js` for deploying both the Vite client and Express API in one Vercel project.
+
+1. Import the repository into Vercel with **Root Directory** set to the repository root and **Framework Preset** set to **Other**.
+2. Leave the install, build, and output settings empty; `vercel.json` supplies them.
+3. Add these server environment variables for Production (and Preview if needed): `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `NASA_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and `CLIENT_ORIGIN` set to the deployed site origin.
+4. Do not set `VITE_API_URL` for this deployment; the client calls `/api` on the same origin.
+5. Configure MongoDB Atlas network access for the serverless deployment, using fixed egress IPs where available and a least-privilege database user.
+
 ### Backend on Render (Free Web Service)
 1. Push your repo to GitHub.
 2. In Render, create **New -> Web Service**, select your repo, and set **Root Directory** to `server`.

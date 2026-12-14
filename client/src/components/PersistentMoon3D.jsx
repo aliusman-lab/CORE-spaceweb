@@ -9,8 +9,6 @@ export default function PersistentMoon3D() {
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
       34,
@@ -83,7 +81,7 @@ export default function PersistentMoon3D() {
       });
     }
 
-    // 3. Huge Moon (moon.glb) anchored bottom-center
+    // 3. Moon anchored near the bottom-center
     const moonGroup = new THREE.Group();
     moonGroup.rotation.x = 0.12;
     scene.add(moonGroup);
@@ -113,26 +111,20 @@ export default function PersistentMoon3D() {
       bounds = { w: visibleWidth * 0.5, h: visibleHeight * 0.5 };
 
       const isMobile = w < 640;
-      const radiusWorld = (isMobile
-        ? visibleWidth * 1.15
-        : Math.min(visibleWidth * 0.72, visibleHeight * 1.25)) * 1.5;
+      const radiusWorld = isMobile
+        ? visibleWidth * 0.36
+        : visibleWidth * 0.8;
 
       moonGroup.scale.setScalar(radiusWorld);
-      const logo = container.parentElement?.querySelector('.hero-core-logo');
-      const logoText = logo?.querySelector('span');
-      const targetTop = logo && logoText
-        ? logo.offsetTop + logoText.offsetTop + logoText.offsetHeight * 0.88
-        : h * 0.42;
-      const targetTopWorld = (0.5 - targetTop / h) * visibleHeight;
       moonGroup.position.set(0, 0, 0.5);
       if (moonLoaded) {
         moonGroup.updateMatrixWorld(true);
         const moonBounds = new THREE.Box3().setFromObject(moonGroup);
-        const desktopCorrection = Math.max(0, Math.min(1, (w - 1024) / 256)) * 0.069;
-        const mobileCorrection = Math.max(0, Math.min(1, (640 - w) / 265)) * 0.043;
-        // The GLB bounds extend above its visible lunar silhouette.
-        moonGroup.position.y +=
-          targetTopWorld - moonBounds.max.y + radiusWorld * (0.25 + desktopCorrection + mobileCorrection);
+        const targetTop = h * (isMobile ? 0.6 : 0.32);
+        const moonViewHeight =
+          2 * Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - moonGroup.position.z);
+        const targetTopWorld = (0.5 - targetTop / h) * moonViewHeight;
+        moonGroup.position.y += targetTopWorld - moonBounds.max.y;
       }
 
       const meteorScale = isMobile ? 0.26 : w < 1024 ? 0.3 : 0.34;
@@ -157,6 +149,15 @@ export default function PersistentMoon3D() {
         const normScale = 2 / maxDim;
         model.scale.setScalar(normScale);
         model.position.sub(center.multiplyScalar(normScale));
+        const materials = new Set();
+        model.traverse((object) => {
+          if (!object.isMesh) return;
+          const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+          meshMaterials.forEach((material) => materials.add(material));
+        });
+        materials.forEach((material) => {
+          if (material.color) material.color.multiplyScalar(1.12);
+        });
         moonGroup.add(model);
         moonLoaded = true;
         positionScene();
@@ -199,47 +200,45 @@ export default function PersistentMoon3D() {
       const elapsed = (now - startTime) / 1000;
       previousTime = now;
 
-      if (!prefersReduced) {
-        moonGroup.rotation.y += 0.0025;
+      moonGroup.rotation.y += 0.0025;
 
-        // Subtle starfield drift and twinkling
-        starField.rotation.z = elapsed * 0.008;
-        starField.position.y = Math.sin(elapsed * 0.06) * 0.06;
-        starMat.opacity = 0.7 + Math.sin(elapsed * 0.7) * 0.06;
+      // Subtle starfield drift and twinkling
+      starField.rotation.z = elapsed * 0.008;
+      starField.position.y = Math.sin(elapsed * 0.06) * 0.06;
+      starMat.opacity = 0.7 + Math.sin(elapsed * 0.7) * 0.06;
 
-        // Sweep the meteor across most of the hero viewport on a smooth loop.
-        for (const asteroid of asteroids) {
-          asteroid.group.position.x =
-            Math.sin(elapsed * asteroid.speed + asteroid.phase) * bounds.w * 0.82;
-          asteroid.group.position.y =
-            Math.sin(elapsed * asteroid.speed * 0.73 + asteroid.phase + Math.PI / 2) * bounds.h * 0.76;
-          asteroid.group.rotation.x += delta * 0.35;
-          asteroid.group.rotation.y += delta * 0.52;
-          asteroid.group.rotation.z += delta * 0.12;
-        }
+      // Sweep the meteor across most of the hero viewport on a smooth loop.
+      for (const asteroid of asteroids) {
+        asteroid.group.position.x =
+          Math.sin(elapsed * asteroid.speed + asteroid.phase) * bounds.w * 0.82;
+        asteroid.group.position.y =
+          Math.sin(elapsed * asteroid.speed * 0.73 + asteroid.phase + Math.PI / 2) * bounds.h * 0.76;
+        asteroid.group.rotation.x += delta * 0.35;
+        asteroid.group.rotation.y += delta * 0.52;
+        asteroid.group.rotation.z += delta * 0.12;
+      }
 
-        // Shooting stars
-        for (const s of shootingStars) {
-          if (!s.active) {
-            s.cooldown -= delta;
-            if (s.cooldown <= 0) {
-              s.active = true;
-              s.line.position.set(
-                (Math.random() - 0.7) * bounds.w * 1.4,
-                bounds.h * (0.85 + Math.random() * 0.1),
-                -1.5
-              );
-              s.mat.opacity = 0.9;
-            }
-          } else {
-            s.line.position.x += s.vx * delta;
-            s.line.position.y += s.vy * delta;
-            s.mat.opacity -= delta * 1.1;
-            if (s.mat.opacity <= 0) {
-              s.active = false;
-              s.mat.opacity = 0;
-              s.cooldown = 2.5 + Math.random() * 4;
-            }
+      // Shooting stars
+      for (const s of shootingStars) {
+        if (!s.active) {
+          s.cooldown -= delta;
+          if (s.cooldown <= 0) {
+            s.active = true;
+            s.line.position.set(
+              (Math.random() - 0.7) * bounds.w * 1.4,
+              bounds.h * (0.85 + Math.random() * 0.1),
+              -1.5
+            );
+            s.mat.opacity = 0.9;
+          }
+        } else {
+          s.line.position.x += s.vx * delta;
+          s.line.position.y += s.vy * delta;
+          s.mat.opacity -= delta * 1.1;
+          if (s.mat.opacity <= 0) {
+            s.active = false;
+            s.mat.opacity = 0;
+            s.cooldown = 2.5 + Math.random() * 4;
           }
         }
       }

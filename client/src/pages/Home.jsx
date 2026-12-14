@@ -36,8 +36,7 @@ export default function Home() {
   const activeBody = showcaseBodies[activeBodyIdx] || showcaseBodies[0];
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || !rootRef.current) return undefined;
+    if (!rootRef.current) return undefined;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -123,13 +122,13 @@ export default function Home() {
 
   return (
     <div ref={rootRef}>
-      {/* Hero Section: ONLY bold CORE text logo layered behind the large bottom-center 3D Moon */}
+      {/* Hero section with the CORE logo layered behind the bottom-center Moon */}
       <section className="relative flex h-screen min-h-[100svh] items-center justify-center overflow-hidden bg-black">
         <div
           aria-label="CORE"
-          className="hero-core-logo pointer-events-none absolute inset-x-0 top-[33vh] z-10 flex translate-y-0 justify-center select-none sm:top-[27vh]"
+          className="hero-core-logo pointer-events-none absolute inset-x-0 top-[50vh] z-10 flex translate-y-0 justify-center select-none sm:top-[38vh]"
         >
-          <span className="font-logo text-[clamp(3.5rem,17vw,14rem)] leading-none tracking-[0.1em] text-white/90 sm:text-[clamp(8rem,16vw,15rem)] lg:text-[clamp(10rem,16vw,16rem)]">
+          <span className="font-logo text-[clamp(3.5rem,min(17vw,20vh),14rem)] leading-none tracking-[0.1em] text-white/90 sm:text-[clamp(4rem,min(16vw,26vh),16rem)] lg:text-[clamp(6rem,min(16vw,26vh),16rem)]">
             CORE
           </span>
         </div>
